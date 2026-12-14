@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VIBE - Music Streaming</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0} 
+body{background:#080808;color:white;font-family:Arial,sans-serif}
+.app{display:flex;min-height:100vh;padding:12px;gap:12px}
+.sidebar{width:230px;background:#121212;padding:25px 17px;border-radius:14px;-shrink:0}
+.logo{font-size:30px;font-weight:bold;color:#1ed760;margin-bottom:35px}
+.nav{padding:15px;color:#aaa;cursor:pointer;border-radius:8px;margin:5px 0}flex
+.nav:hover,.nav.active{background:#252525;color:white}
+.main{flex:1;min-width:0;padding:12px 18px 120px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.search{background:#252525;border:0;border-radius:30px;padding:14px 20px;color:white;width:min(420px,75%);outline:none}
+.profile{background:#252525;padding:10px 16px;border-radius:25px}
+.hero{margin-top:25px;padding:35px;border-radius:15px;background:linear-gradient(120deg,#155b36,#101010)}
+.hero small{color:#1ed760;font-weight:bold}
+.hero h1{font-size:43px;margin:15px 0}
+.hero p{color:#ddd;margin-bottom:20px}
+button{border:0;padding:12px 20px;border-radius:25px;font-weight:bold;cursor:pointer}
+.green{background:#1ed760;color:#000}
+.green:hover{background:#55ef88}
+h2{margin:35px 0 20px;font-size:23px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:17px}
+.card{background:#171717;padding:13px;border-radius:12px;cursor:pointer;transition:.2s;position:relative}
+.card:hover{background:#292929;transform:translateY(-3px)}
+.cover{aspect-ratio:1;width:100%;display:grid;place-items:center;font-size:55px;border-radius:9px;margin-bottom:13px;overflow:hidden}
+.cover img{width:100%;height:100%;object-fit:cover}
+.card h3{font-size:15px;margin-bottom:7px}
+.card p{color:#aaa;font-size:12px}
+.heart{position:absolute;right:20px;top:20px;background:#111;color:white;padding:7px;border-radius:50%}
+.track{display:flex;align-items:center;gap:13px;padding:11px;border-radius:9px;cursor:pointer}
+.track:hover{background:#252525}
+.track-cover{width:48px;height:48px;display:grid;place-items:center;background:#333;border-radius:7px;font-size:23px;overflow:hidden;flex-shrink:0}
+.track-cover img{width:100%;height:100%;object-fit:cover}
+.track-info{flex:1;min-width:0}
+.track-info p{color:#aaa;font-size:12px;margin-top:5px}
+.track button{background:none;color:white;padding:7px}
+.upload{display:inline-block;margin-top:25px;cursor:pointer}
+#file{display:none}
+.player{position:fixed;bottom:0;left:0;right:0;background:#181818;border-top:1px solid #333;min-height:100px;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:15px;z-index:10}
+.now{display:flex;align-items:center;gap:12px;width:25%;min-width:0}
+.now-cover{width:48px;height:48px;background:#333;border-radius:7px;display:grid;place-items:center;font-size:24px;flex-shrink:0;overflow:hidden}
+.now-cover img{width:100%;height:100%;object-fit:cover}
+.now-info{min-width:0}
+.now-info strong,.now-info small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.now-info small{color:#aaa;margin-top:5px}
+.controls{display:flex;align-items:center;gap:12px}
+.controls button{background:none;color:white;font-size:19px;padding:8px}
+.controls .play{background:#1ed760;color:black;border-radius:50%;width:43px;height:43px}
+.progress{display:flex;align-items:center;gap:8px;width:30%;font-size:12px;color:#aaa}
+input[type=range]{accent-color:#1ed760;width:100%}
+.volume{width:100px}
+.empty{color:#888;padding:20px 5px}
+@media(max-width:700px){
+.sidebar{width:65px;padding:15px 5px}
+.logo{font-size:17px;text-align:center}
+.nav{font-size:0;text-align:center}
+.nav:first-letter{font-size:21px}
+.main{padding:10px 5px 130px}
+.hero{padding:23px}
+.hero h1{font-size:30px}
+.profile{font-size:12px;padding:9px}
+.player{flex-wrap:wrap;gap:8px;padding:10px}
+.now{width:40%}
+.controls{gap:3px}
+.progress{width:100%;order:3}
+.volume{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+ <div class="logo">♫ VIBE</div>
+ <div class="nav active" onclick="showPage('home',this)">⌂ Home</div>
+ <div class="nav" onclick="focusSearch()">⌕ Search</div>
+ <div class="nav" onclick="showPage('library',this)">▤ Your Library</div>
+ <hr style="border-color:#333;margin:15px 0">
+ <div class="nav" onclick="showPage('liked',this)">♥️ Liked Songs</div>
+ <div class="nav" onclick="createPlaylist()">＋ Create Playlist</div>
+ <div id="playlistLinks"></div>
+</aside>
+<main class="main">
+<div class="top">
+ <input class="search" id="search" type="search" placeholder="Search songs or artists... Press Enter">
+ <div class="profile">👤 Listener</div>
+</div>
+<section class="hero">
+ <small>YOUR MUSIC. YOUR WORLD.</small>
+ <h1>Feel the Beat.</h1>
+ <p>Discover music, explore new sounds and enjoy your favourite songs.</p>
+ <button class="green" onclick="showPage('library')">Explore Music</button>
+</section>
+<section id="content">
+<h2>Popular Music</h2>
+<div class="cards" id="cards"></div>
+<h2>Your Music Library</h2>
+<div id="tracks"></div>
+<label class="upload green" style="padding:14px 20px;border-radius:25px">
+ + Upload MP3 Music
+ <input type="file" id="file" accept="audio/*" multiple>
+</label>
+</section>
+</main>
+</div>
+<div class="player">
+<div class="now">
+ <div class="now-cover" id="nowCover">🎵</div>
+ <div class="now-info">
+  <strong id="nowTitle">Choose a song</strong>
+  <small id="nowArtist">VIBE Music</small>
+ </div>
+</div>
+<div class="controls">
+ <button onclick="previous()">⏮️</button>
+ <button class="play" id="play" onclick="togglePlay()">▶️</button>
+ <button onclick="next()">⏭️</button>
+</div>
+<div class="progress">
+ <span id="current">0:00</span>
+ <input type="range" id="seek" min="0" max="100" value="0">
+ <span id="duration">0:00</span>
+</div>
+<input class="volume" id="volume" type="range" min="0" max="1" step="0.01" value="1">
+</div>
+<audio id="audio"></audio>
+<script>
+let songs=[
+ {title:"Midnight Dreams",artist:"VIBE Originals",emoji:"🌃",color:"#513b86"},
+ {title:"Street Energy",artist:"VIBE Originals",emoji:"🔥",color:"#8b3929"},
+ {title:"Golden Flow",artist:"VIBE Originals",emoji:"👑",color:"#96712c"},
+ {title:"City Lights",artist:"VIBE Originals",emoji:"🌆",color:"#315c81"},
+ {title:"Rap Revolution",artist:"VIBE Originals",emoji:"🎤",color:"#63403f"},
+ {title:"Dream Chaser",artist:"VIBE Originals",emoji:"🚀",color:"#355d47"}
+];
+let currentIndex=-1;
+let liked=JSON.parse(localStorage.getItem("vibeLiked")||"[]");
+let playlists=JSON.parse(localStorage.getItem("vibePlaylists")||"[]");
+const audio=document.getElementById("audio");
+function save(){
+ localStorage.setItem("vibeLiked",JSON.stringify(liked));
+ localStorage.setItem("vibePlaylists",JSON.stringify(playlists));
+}
+function getCoverHTML(song){
+ if(song.cover) return `<img src="${song.cover}" alt="">`;
+ return song.emoji || "🎵";
+}
+function getCards(){
+ return document.getElementById("cards");
+}
+function getTracks(){
+ return document.getElementById("tracks");
+}
+function render(){
+ const cards=getCards();
+ const tracks=getTracks();
+ if(!cards || !tracks) return;
+ cards.innerHTML="";
+ tracks.innerHTML="";
+ songs.forEach((song,i)=>{
+  const isLiked=liked.includes(i);
+  cards.innerHTML+=`
+   <div class="card">
+    <div onclick="playSong(${i})">
+     <div class="cover" style="background:${song.color||'#333'}">${getCoverHTML(song)}</div>
+     <h3>${song.title}</h3>
+     <p>${song.artist}</p>
+    </div>
+    <button class="heart" onclick="likeSong(${i})">${isLiked?"♥️":"♡"}</button>
+   </div>`;
+  tracks.innerHTML+=`
+   <div class="track" onclick="playSong(${i})">
+    <div class="track-cover">${getCoverHTML(song)}</div>
+    <div class="track-info"><strong>${song.title}</strong><p>${song.artist}</p></div>
+    <button onclick="event.stopPropagation();likeSong(${i})">${isLiked?"♥️":"♡"}</button>
+    <span>▶️</span>
+   </div>`;
+ });
+}
+// FREE iTUNES API - NO KEY NEEDED - WORKS ON ENTER
+async function searchOnline(){
+ const input=document.getElementById("search");
+ const query=input.value.trim();
+ if(!query) return;
+ document.getElementById("nowTitle").textContent="Searching for " + query + "...";
+ try{
+  const res=await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&media=music&limit=12`);
+  const data=await res.json();
+  if(!data.results || !data.results.length){ alert("No songs found. Try another artist."); document.getElementById("nowTitle").textContent="Choose a song"; return; }
+  songs=data.results.map(s=>({
+    title:s.trackName,
+    artist:s.artistName,
+    emoji:"🎵",
+    color:"#285b42",
+    url:s.previewUrl,
+    cover:s.artworkUrl100 ? s.artworkUrl100.replace("100x100","300x300") : ""
+  }));
+  input.value="";
+  // Go back to home view so cards show
+  showPage('home');
+  document.getElementById("nowTitle").textContent="Choose a song";
+ }catch(e){
+  alert("Network error. Check your internet and try again.");
+  document.getElementById("nowTitle").textContent="Choose a song";
+ }
+}
+function playSong(i){
+ if(!songs[i])return;
+ currentIndex=i;
+ const song=songs[i];
+ document.getElementById("nowTitle").textContent=song.title;
+ document.getElementById("nowArtist").textContent=song.artist;
+ document.getElementById("nowCover").innerHTML = song.cover ? `<img src="${song.cover}">` : (song.emoji||"🎵");
+ if(!song.url){
+  audio.pause();
+  document.getElementById("play").textContent="▶️";
+  alert("Upload an MP3 file to play this demo song, or search for a real song above.");
+  return;
+ }
+ audio.src=song.url;
+ audio.play().then(()=>{ document.getElementById("play").textContent="Ⅱ"; }).catch(()=>alert("Unable to play this audio file."));
+}
+function togglePlay(){
+ if(currentIndex<0){
+  const first=songs.findIndex(s=>s.url);
+  if(first<0){ alert("Please upload an MP3 first or search for a song."); return; }
+  playSong(first); return;
+ }
+ if(!songs[currentIndex].url) return;
+ if(audio.paused){ audio.play(); document.getElementById("play").textContent="Ⅱ"; }
+ else{ audio.pause(); document.getElementById("play").textContent="▶️"; }
+}
+function next(){ if(songs.length){ playSong((currentIndex+1)%songs.length); } }
+function previous(){ if(songs.length){ playSong((currentIndex-1+songs.length)%songs.length); } }
+function likeSong(i){
+ if(liked.includes(i)){ liked=liked.filter(x=>x!==i); } else { liked.push(i); }
+ save(); render();
+}
+function showPage(page,element){
+ document.querySelectorAll(".nav").forEach(n=>n.classList.remove("active"));
+ if(element)element.classList.add("active");
+ const content=document.getElementById("content");
+ if(page==="home"){
+  content.innerHTML=`<h2>Popular Music</h2><div class="cards" id="cards"></div><h2>Your Music Library</h2><div id="tracks"></div><label class="upload green" style="padding:14px 20px;border-radius:25px">+ Upload MP3 Music<input type="file" id="file" accept="audio/*" multiple></label>`;
+  attachUpload(); render();
+ }
+ if(page==="library"){
+  content.innerHTML=`<h2>Your Music Library</h2><div class="cards" id="cards"></div><div id="tracks"></div>`; render();
+ }
+ if(page==="liked"){
+  content.innerHTML=`<h2>♥️ Liked Songs</h2><div id="tracks"></div>`; renderLiked();
+ }
+}
+function renderLiked(){
+ const box=document.getElementById("tracks");
+ if(!box) return;
+ box.innerHTML="";
+ liked.forEach(i=>{
+  if(!songs[i])return;
+  box.innerHTML+=`<div class="track" onclick="playSong(${i})"><div class="track-cover">${getCoverHTML(songs[i])}</div><div class="track-info"><strong>${songs[i].title}</strong><p>${songs[i].artist}</p></div><span>▶️</span></div>`;
+ });
+ if(!box.innerHTML)box.innerHTML='<p class="empty">You have not liked any songs yet.</p>';
+}
+function createPlaylist(){
+ const name=prompt("Enter your playlist name:");
+ if(!name||!name.trim())return;
+ playlists.push({name:name.trim(),songs:[]});
+ save(); updatePlaylists(); alert("Playlist created successfully!");
+}
+function updatePlaylists(){
+ const box=document.getElementById("playlistLinks");
+ if(!box) return;
+ box.innerHTML="";
+ playlists.forEach(     (p,i)=>{ box.innerHTML+=`<div class="nav" onclick="openPlaylist(${i})">♫ ${p.name}</div>`; });
+}
+function openPlaylist(i){
+ const p=playlists[i];
+ const content=document.getElementById("content");
+ content.innerHTML=`<h2>♫ ${p.name}</h2><button class="green" onclick="addToPlaylist(${i})">+ Add Songs</button><div id="tracks"></div><button onclick="deletePlaylist(${i})">Delete Playlist</button>`;
+ const box=document.getElementById("tracks");
+ p.songs.forEach(index=>{
+  if(!songs[index])return;
+  box.innerHTML+=`<div class="track" onclick="playSong(${index})"><div class="track-cover">${getCoverHTML(songs[index])}</div><div class="track-info"><strong>${songs[index].title}</strong><p>${songs[index].artist}</p></div>▶️</div>`;
+ });
+}
+function addToPlaylist(i){
+ const title=prompt("Enter the exact song title to add:");
+ const index=songs.findIndex(s=>s.title.toLowerCase()===title?.toLowerCase());
+ if(index<0){ alert("Song not found."); return; }
+ if(!playlists[i].songs.includes(index)){ playlists[i].songs.push(index); save(); }
+ openPlaylist(i);
+}
+function deletePlaylist(i){
+ if(confirm("Delete this playlist?")){ playlists.splice(i,1); save(); updatePlaylists(); showPage("home"); }
+}
+function focusSearch(){ document.getElementById("search").focus(); }
+function format(t){
+ if(!Number.isFinite(t))return "0:00";
+ return Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0");
+}
+audio.addEventListener("timeupdate",()=>{
+ document.getElementById("current").textContent=format(audio.currentTime);
+ document.getElementById("duration").textContent=format(audio.duration);
+ document.getElementById("seek").value=audio.duration?audio.currentTime/audio.duration*100:0;
+});
+document.getElementById("seek").addEventListener("input",e=>{ if(audio.duration)audio.currentTime=e.target.value/100*audio.duration; });
+document.getElementById("volume").addEventListener("input",e=>{ audio.volume=e.target.value; });
+audio.addEventListener("ended",next);
+// SEARCH FIX - Enter key + change both work
+const searchInput=document.getElementById("search");
+searchInput.addEventListener("keydown", function(e){
+  if(e.key==="Enter"){
+    e.preventDefault();
+    searchOnline();
+  }
+});
+searchInput.addEventListener("change", searchOnline);
+function attachUpload(){
+ const fileInput=document.getElementById("file");
+ if(!fileInput)return;
+ fileInput.addEventListener("change",e=>{
+  [...e.target.files].forEach(file=>{
+   const url=URL.createObjectURL(file);
+   songs.push({title:file.name.replace(/\.[^/.]+$/,""),artist:"Your Upload",emoji:"🎧",color:"#285b42",url:url});
+  });
+  render(); alert("Your music has been added!");
+ });
+}
+attachUpload();
+updatePlaylists();
+render();
+</script>
+</body>
+</html>
